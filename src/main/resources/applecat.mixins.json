@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "net.strunk.applecat.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CatAiMixin"
+  ],
   "client": [
     "LivingEntityRendererMixin",
     "CatCollarLayerMixin"
