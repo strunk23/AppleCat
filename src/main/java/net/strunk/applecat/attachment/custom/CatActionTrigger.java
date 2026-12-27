@@ -1,6 +1,5 @@
 package net.strunk.applecat.attachment.custom;
 
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +40,7 @@ public class CatActionTrigger {
             return;
         }
 
-        if (!heldStack.is(Items.APPLE)) { return; }
+        if (!heldStack.is(Items.APPLE) || !cat.isTame()) { return; }
         if (action == null) {
             action = cat.getData(AppleCatAttachments.CAT_ACTION);
         }
@@ -102,10 +101,11 @@ public class CatActionTrigger {
     @SubscribeEvent
     public static void onAppleCatInFluid(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Cat cat)) { return; }
-        if (cat.level().isClientSide() || !cat.isInFluidType()) { return; }
+        if (cat.level().isClientSide()) { return; }
 
         CatActionAttachment action = getActiveAction(cat);
         if (action == null) { return; }
+        if (cat.isTame() && !cat.isInFluidType()) { return; }
 
         exitAppleCat(action, cat);
     }
