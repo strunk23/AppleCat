@@ -1,5 +1,7 @@
 package net.strunk.applecat.attachment.custom;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -13,8 +15,13 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.strunk.applecat.AppleCat;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 @EventBusSubscriber(modid = AppleCat.MOD_ID)
 public class CatActionTrigger {
+    private static final long CAT_PURR_DURATION_TICKS = 60L;
+    private static final Map<Cat, Long> catPurrEndTicks = new WeakHashMap<>();
 
     @SubscribeEvent
     public static void onCatRightClick(PlayerInteractEvent.EntityInteract event) {
@@ -101,6 +108,19 @@ public class CatActionTrigger {
         if (action == null) { return; }
 
         exitAppleCat(action, cat);
+    }
+
+    @SubscribeEvent
+    public static void onWoodenSpoonClick(PlayerInteractEvent.EntityInteract event) {
+        if (event.getLevel().isClientSide()) { return; }
+        if (!(event.getTarget() instanceof Cat cat)) { return; }
+        if (getActiveAction(cat) == null) { return; }
+
+        long currentTick = cat.level().getGameTime();
+        if (catPurrEndTicks.getOrDefault(cat, 0L) > currentTick) { return; }
+
+        catPurrEndTicks.put(cat, currentTick + CAT_PURR_DURATION_TICKS);
+        cat.makeSound(SoundEvents.CAT_PURR);
     }
 
     private static CatActionAttachment getActiveAction(Cat cat) {
