@@ -8,35 +8,23 @@ import net.minecraft.network.codec.StreamCodec;
 public class CatActionAttachment {
 
     public static final Codec<CatActionAttachment> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.BOOL.fieldOf("active").forGetter(CatActionAttachment::isActive),
-            Codec.BOOL.fieldOf("no_ai_before_action").forGetter(CatActionAttachment::wasNoAiBeforeAction)
+            Codec.BOOL.fieldOf("active").forGetter(CatActionAttachment::isActive)
     ).apply(instance, CatActionAttachment::new));
 
     public static final StreamCodec<ByteBuf, CatActionAttachment> STREAM_CODEC =
             StreamCodec.of(
-                    (buf, data) -> {
-                        buf.writeBoolean(data.isActive());
-                        buf.writeBoolean(data.wasNoAiBeforeAction());
-                    },
-                    buf -> {
-                        CatActionAttachment data = new CatActionAttachment();
-                        data.setActive(buf.readBoolean());
-                        data.setNoAiBeforeAction(buf.readBoolean());
-                        return data;
-                    }
+                    (buf, data) -> buf.writeBoolean(data.isActive()),
+                    buf -> new CatActionAttachment(buf.readBoolean())
             );
 
     private boolean active;
-    private boolean noAiBeforeAction;
 
     public CatActionAttachment() {
-        this.active = false;
-        this.noAiBeforeAction = false;
+        this(false);
     }
 
-    public CatActionAttachment(boolean active, boolean noAiBeforeAction) {
+    public CatActionAttachment(boolean active) {
         this.active = active;
-        this.noAiBeforeAction = noAiBeforeAction;
     }
 
     public boolean isActive() {
@@ -45,13 +33,5 @@ public class CatActionAttachment {
 
     public void setActive(boolean active) {
         this.active = active;
-    }
-
-    public boolean wasNoAiBeforeAction() {
-        return this.noAiBeforeAction;
-    }
-
-    public void setNoAiBeforeAction(boolean noAiBeforeAction) {
-        this.noAiBeforeAction = noAiBeforeAction;
     }
 }

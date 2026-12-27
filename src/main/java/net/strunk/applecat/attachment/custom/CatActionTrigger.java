@@ -8,6 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.strunk.applecat.AppleCat;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 
@@ -78,6 +79,20 @@ public class CatActionTrigger {
         if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return; }
         if (!cat.getData(AppleCatAttachments.CAT_ACTION).isActive()) { return; }
 
+        cat.spawnAtLocation(Items.APPLE);
+    }
+
+    @SubscribeEvent
+    public static void onAppleCatInFluid(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Cat cat)) { return; }
+        if (cat.level().isClientSide() || !cat.isInFluidType()) { return; }
+        if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return; }
+
+        CatActionAttachment action = cat.getData(AppleCatAttachments.CAT_ACTION);
+        if (!action.isActive()) { return; }
+
+        action.setActive(false);
+        cat.setData(AppleCatAttachments.CAT_ACTION, action);
         cat.spawnAtLocation(Items.APPLE);
     }
 }
