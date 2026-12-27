@@ -58,8 +58,8 @@ public class AppleCatRenderHandler {
 
         float bodyYaw = Mth.rotLerp(event.getPartialTick(), cat.yBodyRotO, cat.yBodyRot);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0D, 1.5D, 0.0D);
-        poseStack.scale(0.8F, -1.0F, 0.8F);
+        poseStack.translate(0.0D, 1.2D, 0.0D);
+        poseStack.scale(-0.8F, -0.8F, 0.8F);
 
         appleCatModel.setupAnim(
                 cat,
