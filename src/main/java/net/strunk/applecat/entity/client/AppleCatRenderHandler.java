@@ -6,16 +6,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cat;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.strunk.applecat.AppleCat;
+import net.strunk.applecat.Config;
 import net.strunk.applecat.attachment.AppleCatAttachments;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 public class AppleCatRenderHandler {
 
     private static AppleCatModel<Cat> appleCatModel;
+    private static final Map<Cat, Boolean> originalInvisibility = new IdentityHashMap<>();
 
     @SubscribeEvent
     public static void renderCat(RenderLivingEvent.Pre<? extends LivingEntity, ?> event) {
@@ -32,7 +39,6 @@ public class AppleCatRenderHandler {
 
             appleCatModel = new AppleCatModel<>(root);
         }
-        event.setCanceled(true);
 
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource buffer = event.getMultiBufferSource();
@@ -61,10 +67,35 @@ public class AppleCatRenderHandler {
                 poseStack,
                 vertexConsumer,
                 event.getPackedLight(),
-                OverlayTexture.NO_OVERLAY,
+                LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
+                0xFFFFFFFF
+        );
+
+        VertexConsumer appleVertexConsumer = buffer.getBuffer(
+                RenderType.entityCutoutNoCull(
+                        ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, Config.TEXTURE_PATH.get())
+                )
+        );
+        appleCatModel.renderAppleToBuffer(
+                poseStack,
+                appleVertexConsumer,
+                event.getPackedLight(),
+                LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
                 0xFFFFFFFF
         );
 
         poseStack.popPose();
+
+        originalInvisibility.put(cat, cat.isInvisible());
+        cat.setInvisible(true);
+    }
+
+    @SubscribeEvent
+    public static void restoreCatVisibility(RenderLivingEvent.Post<? extends LivingEntity, ?> event) {
+        if (!(event.getEntity() instanceof Cat cat)) { return; }
+        Boolean wasInvisible = originalInvisibility.remove(cat);
+        if (wasInvisible != null) {
+            cat.setInvisible(wasInvisible);
+        }
     }
 }

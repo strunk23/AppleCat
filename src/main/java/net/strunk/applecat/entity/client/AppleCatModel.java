@@ -21,7 +21,7 @@ public class AppleCatModel<T extends LivingEntity> extends EntityModel<T> {
     private final ModelPart backLegR;
     private final ModelPart frontLegL;
     private final ModelPart frontLegR;
-    private final ModelPart bone;
+    private final ModelPart apple;
 
     public AppleCatModel(ModelPart root) {
         this.body = root.getChild("body");
@@ -32,7 +32,7 @@ public class AppleCatModel<T extends LivingEntity> extends EntityModel<T> {
         this.backLegR = this.body.getChild("backLegR");
         this.frontLegL = this.body.getChild("frontLegL");
         this.frontLegR = this.body.getChild("frontLegR");
-        this.bone = root.getChild("bone");
+        this.apple = this.head.getChild("apple");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -72,15 +72,30 @@ public class AppleCatModel<T extends LivingEntity> extends EntityModel<T> {
 
         PartDefinition frontLegR_r1 = frontLegR.addOrReplaceChild("frontLegR_r1", CubeListBuilder.create().texOffs(40, 0).addBox(-1.0F, -0.2F, -1.0F, 2.0F, 10.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 9.0F, 0.0F, -1.5708F, -0.1745F, 0.0F));
 
-        PartDefinition bone = partdefinition.addOrReplaceChild("bone", CubeListBuilder.create().texOffs(16, 23).addBox(-10.0F, -3.0F, -5.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(8.0F, 24.0F, -8.0F));
+        head.addOrReplaceChild(
+                "apple",
+                CubeListBuilder.create().texOffs(16, 23)
+                        .addBox(-10.0F, -3.0F, -5.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offset(8.0F, 5.0F, 1.0F)
+        );
 
         return LayerDefinition.create(meshdefinition, 64, 32);
     }
 
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
+        boolean appleVisible = apple.visible;
+        apple.visible = false;
         body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        bone.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
+        apple.visible = appleVisible;
+    }
+
+    public void renderAppleToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
+        poseStack.pushPose();
+        body.translateAndRotate(poseStack);
+        head.translateAndRotate(poseStack);
+        apple.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
+        poseStack.popPose();
     }
 
     @Override
