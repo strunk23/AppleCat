@@ -19,7 +19,16 @@ public class CatActionTrigger {
 
         CatActionAttachment action = cat.getData(AppleCatAttachments.CAT_ACTION);
 
-        action.setActive(!action.isActive());
+        boolean active = !action.isActive();
+        if (active) {
+            action.setNoAiBeforeAction(cat.isNoAi());
+            cat.setNoAi(true);
+            cat.getNavigation().stop();
+            cat.setDeltaMovement(0.0D, cat.getDeltaMovement().y, 0.0D);
+        } else {
+            cat.setNoAi(action.wasNoAiBeforeAction());
+        }
+        action.setActive(active);
 
         cat.setData(AppleCatAttachments.CAT_ACTION, action);
     }

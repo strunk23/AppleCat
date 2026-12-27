@@ -17,6 +17,7 @@ public class AppleCatAttachments {
     public static final Supplier<AttachmentType<CatActionAttachment>> CAT_ACTION =
             ATTACHMENTS.register("cat_action",
                     () -> AttachmentType.builder(CatActionAttachment::new)
+                            .serialize(CatActionAttachment.CODEC)
                             .sync(CatActionAttachment.STREAM_CODEC)
                             .build()
             );

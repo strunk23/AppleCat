@@ -8,10 +8,10 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.strunk.applecat.AppleCat;
-import net.strunk.applecat.entity.custom.AppleCatEntity;
 
-public class AppleCatModel<T extends AppleCatEntity> extends EntityModel<T> {
+public class AppleCatModel<T extends LivingEntity> extends EntityModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, "applecat"), "main");
     private final ModelPart body;
     private final ModelPart head;
@@ -78,13 +78,13 @@ public class AppleCatModel<T extends AppleCatEntity> extends EntityModel<T> {
     }
 
     @Override
-    public void setupAnim(AppleCatEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-
-    }
-
-    @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
         body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
         bone.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
+    }
+
+    @Override
+    public void setupAnim(T t, float v, float v1, float v2, float v3, float v4) {
+
     }
 }
