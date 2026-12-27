@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -22,21 +23,21 @@ public class CatActionTrigger {
         if (cat.isBaby()) { return; }
 
         ItemStack heldStack = event.getItemStack();
-        if (cat.hasData(AppleCatAttachments.CAT_ACTION)) {
-            CatActionAttachment action = cat.getData(AppleCatAttachments.CAT_ACTION);
-            if (action.isActive()) {
-                if (heldStack.isEmpty() || heldStack.is(Items.APPLE)) {
-                    giveAppleToPlayer(event);
-                    action.setActive(false);
-                    cat.setData(AppleCatAttachments.CAT_ACTION, action);
-                    event.setCanceled(true);
-                }
-                return;
+        CatActionAttachment action = getActiveAction(cat);
+        if (action != null) {
+            if (heldStack.isEmpty() || heldStack.is(Items.APPLE)) {
+                giveAppleToPlayer(event);
+                action.setActive(false);
+                cat.setData(AppleCatAttachments.CAT_ACTION, action);
+                event.setCanceled(true);
             }
+            return;
         }
 
         if (!heldStack.is(Items.APPLE)) { return; }
-        CatActionAttachment action = cat.getData(AppleCatAttachments.CAT_ACTION);
+        if (action == null) {
+            action = cat.getData(AppleCatAttachments.CAT_ACTION);
+        }
         action.setActive(true);
         if (!event.getEntity().getAbilities().instabuild) {
             heldStack.shrink(1);
@@ -77,21 +78,38 @@ public class CatActionTrigger {
     @SubscribeEvent
     public static void onCatDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof Cat cat)) { return; }
-        if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return; }
-        if (!cat.getData(AppleCatAttachments.CAT_ACTION).isActive()) { return; }
+        if (getActiveAction(cat) == null) { return; }
 
         cat.spawnAtLocation(Items.APPLE);
+    }
+
+    @SubscribeEvent
+    public static void onCatHurt(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof Cat cat)) { return; }
+        CatActionAttachment action = getActiveAction(cat);
+        if (action == null) { return; }
+
+        exitAppleCat(action, cat);
     }
 
     @SubscribeEvent
     public static void onAppleCatInFluid(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Cat cat)) { return; }
         if (cat.level().isClientSide() || !cat.isInFluidType()) { return; }
-        if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return; }
 
+        CatActionAttachment action = getActiveAction(cat);
+        if (action == null) { return; }
+
+        exitAppleCat(action, cat);
+    }
+
+    private static CatActionAttachment getActiveAction(Cat cat) {
+        if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return null; }
         CatActionAttachment action = cat.getData(AppleCatAttachments.CAT_ACTION);
-        if (!action.isActive()) { return; }
+        return action.isActive() ? action : null;
+    }
 
+    private static void exitAppleCat(CatActionAttachment action, Cat cat) {
         action.setActive(false);
         cat.setData(AppleCatAttachments.CAT_ACTION, action);
         cat.spawnAtLocation(Items.APPLE);
