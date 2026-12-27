@@ -16,13 +16,14 @@ import net.minecraft.world.entity.animal.Cat;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.strunk.applecat.AppleCat;
-import net.strunk.applecat.Config;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 
 public class AppleCatRenderHandler {
 
     private static AppleCatModel<Cat> appleCatModel;
     private static ModelPart catCollarBody;
+    private static final ResourceLocation APPLE_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, "textures/entity/apple_cat.png");
     private static final ResourceLocation CAT_COLLAR_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/entity/cat/cat_collar.png");
 
@@ -58,7 +59,7 @@ public class AppleCatRenderHandler {
         float bodyYaw = Mth.rotLerp(event.getPartialTick(), cat.yBodyRotO, cat.yBodyRot);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.translate(0.0D, 1.5D, 0.0D);
-        poseStack.scale(1.0F, -1.0F, 1.0F);
+        poseStack.scale(0.8F, -1.0F, 0.8F);
 
         appleCatModel.setupAnim(
                 cat,
@@ -97,9 +98,7 @@ public class AppleCatRenderHandler {
         }
 
         VertexConsumer appleVertexConsumer = buffer.getBuffer(
-                RenderType.entityCutoutNoCull(
-                        ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, Config.TEXTURE_PATH.get())
-                )
+                RenderType.entityCutoutNoCull(APPLE_TEXTURE)
         );
         appleCatModel.renderAppleToBuffer(
                 poseStack,
