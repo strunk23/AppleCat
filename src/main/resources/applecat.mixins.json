@@ -6,6 +6,10 @@
   "mixins": [
     "CatMixin"
   ],
+  "client": [
+    "LivingEntityRendererMixin",
+    "CatCollarLayerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

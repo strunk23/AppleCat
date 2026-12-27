@@ -2,12 +2,15 @@ package net.strunk.applecat.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cat;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,13 +19,12 @@ import net.strunk.applecat.AppleCat;
 import net.strunk.applecat.Config;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
-
 public class AppleCatRenderHandler {
 
     private static AppleCatModel<Cat> appleCatModel;
-    private static final Map<Cat, Boolean> originalInvisibility = new IdentityHashMap<>();
+    private static ModelPart catCollarBody;
+    private static final ResourceLocation CAT_COLLAR_TEXTURE =
+            ResourceLocation.withDefaultNamespace("textures/entity/cat/cat_collar.png");
 
     @SubscribeEvent
     public static void renderCat(RenderLivingEvent.Pre<? extends LivingEntity, ?> event) {
@@ -40,11 +42,21 @@ public class AppleCatRenderHandler {
             appleCatModel = new AppleCatModel<>(root);
         }
 
+        if (catCollarBody == null) {
+            ModelPart collarRoot = Minecraft.getInstance()
+                    .getEntityModels()
+                    .bakeLayer(ModelLayers.CAT_COLLAR);
+            catCollarBody = collarRoot.getChild("body");
+            catCollarBody.setPos(0.0F, 16.0F, -10.0F);
+        }
+
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource buffer = event.getMultiBufferSource();
 
         poseStack.pushPose();
 
+        float bodyYaw = Mth.rotLerp(event.getPartialTick(), cat.yBodyRotO, cat.yBodyRot);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.translate(0.0D, 1.5D, 0.0D);
         poseStack.scale(1.0F, -1.0F, 1.0F);
 
@@ -71,6 +83,19 @@ public class AppleCatRenderHandler {
                 0xFFFFFFFF
         );
 
+        if (cat.isTame()) {
+            VertexConsumer collarVertexConsumer = buffer.getBuffer(
+                    RenderType.entityCutoutNoCull(CAT_COLLAR_TEXTURE)
+            );
+            catCollarBody.render(
+                    poseStack,
+                    collarVertexConsumer,
+                    event.getPackedLight(),
+                    LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
+                    cat.getCollarColor().getTextureDiffuseColor()
+            );
+        }
+
         VertexConsumer appleVertexConsumer = buffer.getBuffer(
                 RenderType.entityCutoutNoCull(
                         ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, Config.TEXTURE_PATH.get())
@@ -85,17 +110,5 @@ public class AppleCatRenderHandler {
         );
 
         poseStack.popPose();
-
-        originalInvisibility.put(cat, cat.isInvisible());
-        cat.setInvisible(true);
-    }
-
-    @SubscribeEvent
-    public static void restoreCatVisibility(RenderLivingEvent.Post<? extends LivingEntity, ?> event) {
-        if (!(event.getEntity() instanceof Cat cat)) { return; }
-        Boolean wasInvisible = originalInvisibility.remove(cat);
-        if (wasInvisible != null) {
-            cat.setInvisible(wasInvisible);
-        }
     }
 }

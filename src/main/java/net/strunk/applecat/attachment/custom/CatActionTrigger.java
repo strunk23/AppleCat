@@ -19,6 +19,7 @@ public class CatActionTrigger {
     public static void onCatRightClick(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel().isClientSide()) { return; }
         if (!(event.getTarget() instanceof Cat cat)) { return; }
+        if (cat.isBaby()) { return; }
 
         ItemStack heldStack = event.getItemStack();
         if (cat.hasData(AppleCatAttachments.CAT_ACTION)) {
