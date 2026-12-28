@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.strunk.applecat.AppleCat;
 import net.strunk.applecat.attachment.AppleCatAttachments;
+import net.strunk.applecat.item.AppleCatItems;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -31,7 +32,7 @@ public class CatActionTrigger {
         ItemStack heldStack = event.getItemStack();
         CatActionAttachment action = getActiveAction(cat);
         if (action != null) {
-            if (heldStack.isEmpty() || heldStack.is(Items.APPLE)) {
+            if (cat.isOwnedBy(event.getEntity()) && (heldStack.isEmpty() || heldStack.is(Items.APPLE))) {
                 giveAppleToPlayer(event);
                 action.setActive(false);
                 cat.setData(AppleCatAttachments.CAT_ACTION, action);
@@ -40,10 +41,8 @@ public class CatActionTrigger {
             return;
         }
 
-        if (!heldStack.is(Items.APPLE) || !cat.isTame()) { return; }
-        if (action == null) {
-            action = cat.getData(AppleCatAttachments.CAT_ACTION);
-        }
+        if (!heldStack.is(Items.APPLE) || !cat.isTame() || !cat.isOwnedBy(event.getEntity())) { return; }
+        action = cat.getData(AppleCatAttachments.CAT_ACTION);
         action.setActive(true);
         if (!event.getEntity().getAbilities().instabuild) {
             heldStack.shrink(1);
@@ -112,10 +111,19 @@ public class CatActionTrigger {
 
     @SubscribeEvent
     public static void onWoodenSpoonClick(PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide()) { return; }
         if (!(event.getTarget() instanceof Cat cat)) { return; }
+        if (!event.getItemStack().is(AppleCatItems.WOODEN_SPOON.get())) { return; }
         if (getActiveAction(cat) == null) { return; }
 
+        if (!cat.isOwnedBy(event.getEntity())) {
+            event.getEntity().swing(event.getHand());
+        }
+        if (event.getLevel().isClientSide()) { return; }
+
+        playCatPurr(cat);
+    }
+
+    private static void playCatPurr(Cat cat) {
         long currentTick = cat.level().getGameTime();
         if (catPurrEndTicks.getOrDefault(cat, 0L) > currentTick) { return; }
 
