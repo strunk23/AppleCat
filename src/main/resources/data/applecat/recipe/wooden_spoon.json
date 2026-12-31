@@ -7,12 +7,8 @@
     "W  "
   ],
   "key": {
-    "W": {
-      "item": "minecraft:stick"
-    },
-    "P": {
-      "item": "minecraft:oak_planks"
-    }
+    "W": "minecraft:stick",
+    "P": "minecraft:oak_planks"
   },
   "result": {
     "id": "applecat:wooden_spoon",

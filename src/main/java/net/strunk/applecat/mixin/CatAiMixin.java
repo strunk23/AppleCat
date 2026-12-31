@@ -1,7 +1,7 @@
 package net.strunk.applecat.mixin;
 
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 import net.strunk.applecat.attachment.custom.CatActionAttachment;
 import org.spongepowered.asm.mixin.injection.At;

@@ -2,12 +2,13 @@ package net.strunk.applecat.attachment.custom;
 
 import io.netty.buffer.ByteBuf;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.codec.StreamCodec;
 
 public class CatActionAttachment {
 
-    public static final Codec<CatActionAttachment> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<CatActionAttachment> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.BOOL.fieldOf("active").forGetter(CatActionAttachment::isActive)
     ).apply(instance, CatActionAttachment::new));
 

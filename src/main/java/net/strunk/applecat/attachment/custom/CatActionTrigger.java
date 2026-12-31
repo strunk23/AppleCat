@@ -1,10 +1,13 @@
 package net.strunk.applecat.attachment.custom;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -61,7 +64,7 @@ public class CatActionTrigger {
             return;
         }
 
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(Items.APPLE) && stack.getCount() < stack.getMaxStackSize()) {
                 stack.grow(1);
                 player.getInventory().setChanged();
@@ -76,7 +79,7 @@ public class CatActionTrigger {
 
         ItemStack apple = new ItemStack(Items.APPLE);
         if (!player.getInventory().add(apple)) {
-            player.drop(apple, false);
+            player.drop(apple, false, Prediction.PREDICTED);
         }
     }
 
@@ -85,7 +88,7 @@ public class CatActionTrigger {
         if (!(event.getEntity() instanceof Cat cat)) { return; }
         if (getActiveAction(cat) == null) { return; }
 
-        cat.spawnAtLocation(Items.APPLE);
+        cat.spawnAtLocation((ServerLevel) cat.level(), Items.APPLE);
     }
 
     @SubscribeEvent
@@ -116,7 +119,7 @@ public class CatActionTrigger {
         if (getActiveAction(cat) == null) { return; }
 
         if (!cat.isOwnedBy(event.getEntity())) {
-            event.getEntity().swing(event.getHand());
+            event.getEntity().swing(event.getHand(), SwingAnimation.DEFAULT, false);
         }
         if (event.getLevel().isClientSide()) { return; }
 
@@ -128,7 +131,7 @@ public class CatActionTrigger {
         if (catPurrEndTicks.getOrDefault(cat, 0L) > currentTick) { return; }
 
         catPurrEndTicks.put(cat, currentTick + CAT_PURR_DURATION_TICKS);
-        cat.makeSound(SoundEvents.CAT_PURR);
+        cat.makeSound(SoundEvents.CAT_PURR_BABY.value());
     }
 
     private static CatActionAttachment getActiveAction(Cat cat) {
@@ -140,6 +143,6 @@ public class CatActionTrigger {
     private static void exitAppleCat(CatActionAttachment action, Cat cat) {
         action.setActive(false);
         cat.setData(AppleCatAttachments.CAT_ACTION, action);
-        cat.spawnAtLocation(Items.APPLE);
+        cat.spawnAtLocation((ServerLevel) cat.level(), Items.APPLE);
     }
 }

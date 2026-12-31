@@ -1,20 +1,21 @@
 package net.strunk.applecat.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.CatRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.client.renderer.entity.state.CatRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.strunk.applecat.AppleCat;
 import net.strunk.applecat.attachment.AppleCatAttachments;
 
@@ -22,18 +23,26 @@ public class AppleCatRenderHandler {
 
     private static AppleCatModel<Cat> appleCatModel;
     private static ModelPart catCollarBody;
-    private static final ResourceLocation APPLE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(AppleCat.MOD_ID, "textures/entity/apple_cat.png");
-    private static final ResourceLocation CAT_COLLAR_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/entity/cat/cat_collar.png");
+    private static final ContextKey<Boolean> APPLE_CAT_ACTION_ACTIVE =
+            new ContextKey<>(Identifier.fromNamespaceAndPath(AppleCat.MOD_ID, "cat_action_active"));
+    private static final Identifier APPLE_TEXTURE =
+            Identifier.fromNamespaceAndPath(AppleCat.MOD_ID, "textures/entity/apple_cat.png");
+    private static final Identifier CAT_COLLAR_TEXTURE =
+            Identifier.withDefaultNamespace("textures/entity/cat/cat_collar.png");
+
+    public static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(CatRenderer.class, (Cat cat, CatRenderState state) -> {
+            if (cat.hasData(AppleCatAttachments.CAT_ACTION)
+                    && cat.getData(AppleCatAttachments.CAT_ACTION).isActive()) {
+                state.setRenderData(APPLE_CAT_ACTION_ACTIVE, true);
+            }
+        });
+    }
 
     @SubscribeEvent
-    public static void renderCat(RenderLivingEvent.Pre<? extends LivingEntity, ?> event) {
-        LivingEntity entity = event.getEntity();
-
-        if (!(entity instanceof Cat cat)) { return; }
-        if (!cat.hasData(AppleCatAttachments.CAT_ACTION)) { return; }
-        if (!cat.getData(AppleCatAttachments.CAT_ACTION).isActive()) { return; }
+    public static void renderCat(RenderLivingEvent.Pre<?, ?, ?> event) {
+        if (!(event.getRenderState() instanceof CatRenderState state)) { return; }
+        if (!Boolean.TRUE.equals(state.getRenderData(APPLE_CAT_ACTION_ACTIVE))) { return; }
 
         if (appleCatModel == null) {
             ModelPart root = Minecraft.getInstance()
@@ -52,62 +61,55 @@ public class AppleCatRenderHandler {
         }
 
         PoseStack poseStack = event.getPoseStack();
-        MultiBufferSource buffer = event.getMultiBufferSource();
+        SubmitNodeCollector submitNodeCollector = event.getSubmitNodeCollector();
+        int packedLight = state.lightCoords;
+        int packedOverlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
 
         poseStack.pushPose();
+        try {
+            poseStack.rotateDegrees(Axis.YP, 180.0F - state.bodyRot);
+            poseStack.translate(0.0D, 1.2D, 0.0D);
+            poseStack.scale(-0.8F, -0.8F, 0.8F);
 
-        float bodyYaw = Mth.rotLerp(event.getPartialTick(), cat.yBodyRotO, cat.yBodyRot);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0D, 1.2D, 0.0D);
-        poseStack.scale(-0.8F, -0.8F, 0.8F);
-
-        appleCatModel.setupAnim(
-                cat,
-                0.0F,
-                0.0F,
-                cat.tickCount + event.getPartialTick(),
-                0.0F,
-                0.0F
-        );
-
-        VertexConsumer vertexConsumer = buffer.getBuffer(
-                RenderType.entityCutoutNoCull(
-                        cat.getVariant().value().texture()
-                )
-        );
-
-        appleCatModel.renderToBuffer(
-                poseStack,
-                vertexConsumer,
-                event.getPackedLight(),
-                LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
-                0xFFFFFFFF
-        );
-
-        if (cat.isTame()) {
-            VertexConsumer collarVertexConsumer = buffer.getBuffer(
-                    RenderType.entityCutoutNoCull(CAT_COLLAR_TEXTURE)
-            );
-            catCollarBody.render(
+            submitNodeCollector.submitCustomGeometry(
                     poseStack,
-                    collarVertexConsumer,
-                    event.getPackedLight(),
-                    LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
-                    cat.getCollarColor().getTextureDiffuseColor()
+                    RenderTypes.entityCutout(state.texture),
+                    (pose, vertexConsumer) -> appleCatModel.renderToBuffer(
+                            poseStackFrom(pose), vertexConsumer, packedLight, packedOverlay, 0xFFFFFFFF
+                    )
             );
+
+            if (state.collarColor != null) {
+                int collarColor = state.collarColor.getTextureDiffuseColor();
+                submitNodeCollector.submitCustomGeometry(
+                        poseStack,
+                        RenderTypes.entityCutout(CAT_COLLAR_TEXTURE),
+                        (pose, vertexConsumer) -> catCollarBody.render(
+                                poseStackFrom(pose),
+                                vertexConsumer,
+                                packedLight,
+                                packedOverlay,
+                                collarColor
+                        )
+                );
+            }
+
+            submitNodeCollector.submitCustomGeometry(
+                    poseStack,
+                    RenderTypes.entityCutout(APPLE_TEXTURE),
+                    (pose, vertexConsumer) -> appleCatModel.renderAppleToBuffer(
+                            poseStackFrom(pose), vertexConsumer, packedLight, packedOverlay, 0xFFFFFFFF
+                    )
+            );
+            event.setCanceled(true);
+        } finally {
+            poseStack.popPose();
         }
+    }
 
-        VertexConsumer appleVertexConsumer = buffer.getBuffer(
-                RenderType.entityCutoutNoCull(APPLE_TEXTURE)
-        );
-        appleCatModel.renderAppleToBuffer(
-                poseStack,
-                appleVertexConsumer,
-                event.getPackedLight(),
-                LivingEntityRenderer.getOverlayCoords(cat, 0.0F),
-                0xFFFFFFFF
-        );
-
-        poseStack.popPose();
+    private static PoseStack poseStackFrom(PoseStack.Pose pose) {
+        PoseStack poseStack = new PoseStack();
+        poseStack.mulPose(pose.pose());
+        return poseStack;
     }
 }
