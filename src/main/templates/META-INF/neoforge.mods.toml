@@ -14,3 +14,6 @@ authors="strunk23"
 description='''
 Simple minecraft mod that adds a cat holding an apple.
 '''
+
+[[mixins]]
+config="applecat.mixins.json"
